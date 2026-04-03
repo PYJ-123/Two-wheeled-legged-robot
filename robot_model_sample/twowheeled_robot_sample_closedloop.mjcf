@@ -1,0 +1,220 @@
+<mujoco model="twowheeled_robot_sample_closedloop">
+  <compiler angle="radian" meshdir="meshes"/>
+
+  <option gravity="0 0 -9.81" timestep="0.002"/>
+
+  <!-- 接触参数默认值：适当增加 margin，降低 mesh 可视穿透感 -->
+  <default>
+    <geom margin="0.002"/>
+  </default>
+
+
+
+
+  <!-- =========================
+       仿真环境配置（地面/网格/光源/渲染）
+       这些内容不改变机器人结构，只影响视觉环境
+       ========================= -->
+  <visual>
+    <!-- 离屏渲染尺寸（不影响物理），主要用于 viewer 的画面输出 -->
+    <global offwidth="1280" offheight="720"/>
+    <!-- 阴影质量（viewer 里更清晰，但更耗性能） -->
+    <quality shadowsize="4096"/>
+    <!-- 头灯：在部分情况下比只有 light 更好，避免场景整体过暗 -->
+    <headlight diffuse="0.5 0.5 0.5" ambient="0.35 0.35 0.35" specular="0.2 0.2 0.2"/>
+  </visual>
+
+
+  <asset>
+    <mesh name="base_link" content_type="model/stl" file="base_link.stl"/>
+    <mesh name="imu_Link" content_type="model/stl" file="imu_Link.stl"/>
+    <mesh name="left_a_1_Link" content_type="model/stl" file="left_a_1_Link.stl"/>
+    <mesh name="left_a_2_Link" content_type="model/stl" file="left_a_2_Link.stl"/>
+    <mesh name="left_a_3_Link" content_type="model/stl" file="left_a_3_Link.stl"/>
+    <mesh name="left_c_1_Link" content_type="model/stl" file="left_c_1_Link.stl"/>
+    <mesh name="left_b_1_Link" content_type="model/stl" file="left_b_1_Link.stl"/>
+    <mesh name="left_b_2_Link" content_type="model/stl" file="left_b_2_Link.stl"/>
+    <mesh name="left_b_3_Link" content_type="model/stl" file="left_b_3_Link.stl"/>
+    <mesh name="right_a_1_Link" content_type="model/stl" file="right_a_1_Link.stl"/>
+    <mesh name="right_a_2_Link" content_type="model/stl" file="right_a_2_Link.stl"/>
+    <mesh name="right_a_3_Link" content_type="model/stl" file="right_a_3_Link.stl"/>
+    <mesh name="right_b_1_Link" content_type="model/stl" file="right_b_1_Link.stl"/>
+    <mesh name="right_b_2_Link" content_type="model/stl" file="right_b_2_Link.stl"/>
+    <mesh name="right_b_3_Link" content_type="model/stl" file="right_b_3_Link.stl"/>
+    <mesh name="right_c_1__Link" content_type="model/stl" file="right_c_1__Link.stl"/>
+
+
+    <!-- 网格地面纹理：使用 MuJoCo内置 checker 纹理 -->
+    <texture name="tex_grid" type="2d" builtin="checker" width="512" height="512"
+      rgb1="0.15 0.18 0.22" rgb2="0.22 0.26 0.30"/>
+    <!-- texrepeat 控制棋盘格密度；越大格子越密 -->
+    <material name="mat_grid" texture="tex_grid" texrepeat="16 16" texuniform="true" reflectance="0.0"/>
+  </asset>
+
+
+
+
+  <worldbody>
+    <!-- =========================
+         仿真环境：光源 + 地面
+         ========================= -->
+    <light name="key" pos="4 4 8" dir="-1 -1 -2" diffuse="0.95 0.95 0.95" castshadow="true"/>
+    <light name="fill" pos="-6 2 5" dir="1 -0.2 -1" diffuse="0.35 0.35 0.40"/>
+
+
+    <!-- 网格地面：plane geom + 棋盘格材质 -->
+    <!-- plane 类型的 size 表示（近似）半尺寸与厚度；z 用很小值即可仅用于接触/显示 -->
+    <geom name="floor" type="plane" size="20 20 0.01" material="mat_grid" condim="3"
+      friction="1 0.005 0.0001" solref="0.003 1" solimp="0.95 0.99 0.001"/>
+
+
+    <!-- =========================
+         机器人模型（从 URDF 导出的刚体/几何/关节骨架）
+         ========================= -->
+    <!-- robot_root: 整机根刚体 -->
+    <!-- 为了贴近真实“放在地面上→上电→自然接触→再平衡”，这里使用 freejoint 作为浮动底座 -->
+    <!-- 注意：引入 freejoint 后 nq/nv 会变化，keyframe 的 qpos/qvel 索引也会整体前移 -->
+    <body name="robot_root" pos="0 0 0">
+      <freejoint name="base_free"/>
+      <geom type="mesh" rgba="1 1 1 1" mesh="base_link"/>
+      <geom pos="-0.0061908 0 0.0485" quat="1 0 0 0" type="mesh" rgba="1 1 1 1" mesh="imu_Link"/>
+
+    <body name="left_a_1_Link" pos="-0.039527 0.10425 0.0365">
+      <inertial pos="-0.025735 -0.0050771 0.016163" quat="0.342854 0.61913 0.618475 0.341494" mass="0.017577" diaginertia="1.1992e-05 1.07691e-05 1.40083e-06"/>
+      <joint name="left_a_1_joint" pos="0 0 0" axis="0 -1 0" range="-2.2 2.2" actuatorfrcrange="-25 25" damping="0.08" frictionloss="0.02"/>
+      <geom type="mesh" rgba="1 1 1 1" mesh="left_a_1_Link"/>
+      <body name="left_a_2_Link" pos="-0.0614 0 0.038553">
+        <inertial pos="0 0.013478 0" quat="0.707107 0 0 0.707107" mass="0.0051203" diaginertia="1.1585e-06 5.899e-07 5.899e-07"/>
+        <joint name="left_a_2_joint" pos="0 0 0" axis="0 1 0" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="left_a_2_Link"/>
+      </body>
+      <body name="left_a_3_Link" pos="-0.0614 0 0.038553">
+        <inertial pos="0.0566 0.0054324 -0.054353" quat="0.27677 0.650691 0.650691 0.27677" mass="0.021997" diaginertia="4.8391e-05 4.73685e-05 1.24547e-06"/>
+        <joint name="left_a_3_joint" pos="0 0 0" axis="0 1 0" damping="0.03" frictionloss="0.01"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="left_a_3_Link"/>
+        <site name="left_a3_hub_site" pos="0.1009 0.0305 -0.097053" size="0.002"/>
+        <body name="left_c_1_Link" pos="0.1009 0.0305 -0.097053">
+          <inertial pos="-1.8912e-06 0.020794 -1.242e-06" quat="0.670488 -0.224544 -0.224533 0.67053" mass="0.42768" diaginertia="0.00083241 0.000456933 0.000456897"/>
+          <joint name="left_c_1_joint" pos="0 0 0" axis="0 -1 0" damping="0.02" frictionloss="0.01"/>
+          <geom type="mesh" rgba="1 1 1 1" mesh="left_c_1_Link"/>
+        </body>
+      </body>
+    </body>
+
+    <body name="left_b_1_Link" pos="0.039472 0.10425 0.0365">
+      <inertial pos="0.016923 0.0049263 0.01064" quat="0.618622 0.341506 0.342801 0.619006" mass="0.029474" diaginertia="1.4846e-05 1.26554e-05 2.78474e-06"/>
+      <joint name="left_b_1_joint" pos="0 0 0" axis="0 -1 0" range="-2.2 2.2" actuatorfrcrange="-25 25" damping="0.08" frictionloss="0.02"/>
+      <geom type="mesh" rgba="1 1 1 1" mesh="left_b_1_Link"/>
+      <body name="left_b_2_Link" pos="0.0614 0.0145 0.038553">
+        <inertial pos="0 0.013478 0" quat="0.707107 0 0 0.707107" mass="0.0051203" diaginertia="1.1585e-06 5.899e-07 5.899e-07"/>
+        <joint name="left_b_2_joint" pos="0 0 0" axis="0 1 0" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="left_b_2_Link"/>
+      </body>
+      <body name="left_b_3_Link" pos="0.0614 0.0145 0.038553">
+        <inertial pos="-0.062655 0.0043416 -0.060195" quat="0.64742 0.268677 0.284738 0.6539" mass="0.025899" diaginertia="6.20392e-05 6.07979e-05 1.68191e-06"/>
+        <joint name="left_b_3_joint" pos="0 0 0" axis="0 1 0" damping="0.03" frictionloss="0.01"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="left_b_3_Link"/>
+        <site name="left_b3_hub_site" pos="0 0 0" size="0.002"/>
+      </body>
+    </body>
+
+    <body name="right_a_1_Link" pos="-0.039528 -0.10425 0.0365">
+      <inertial pos="-0.016923 -0.0049264 0.01064" quat="0.341506 0.618623 0.619005 0.342801" mass="0.029474" diaginertia="1.4846e-05 1.26554e-05 2.78474e-06"/>
+      <joint name="right_a_1_joint" pos="0 0 0" axis="0 1 0" range="-2.2 2.2" actuatorfrcrange="-25 25" damping="0.08" frictionloss="0.02"/>
+      <geom type="mesh" rgba="1 1 1 1" mesh="right_a_1_Link"/>
+      <body name="right_a_2_Link" pos="-0.0614 -0.0145 0.038553">
+        <inertial pos="-2.9351e-08 -0.013478 -3.7051e-08" quat="0.707108 9.71981e-07 -9.71979e-07 0.707106" mass="0.0051203" diaginertia="1.1585e-06 5.899e-07 5.899e-07"/>
+        <joint name="right_a_2_joint" pos="0 0 0" axis="0 -1 0" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="right_a_2_Link"/>
+      </body>
+      <body name="right_a_3_Link" pos="-0.0614 -0.0145 0.038553">
+        <inertial pos="0.062655 -0.0043416 -0.060195" quat="0.268669 0.647438 0.653881 0.284746" mass="0.025899" diaginertia="6.20392e-05 6.07979e-05 1.68191e-06"/>
+        <joint name="right_a_3_joint" pos="0 0 0" axis="0 -1 0" damping="0.03" frictionloss="0.01"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="right_a_3_Link"/>
+        <site name="right_a3_hub_site" pos="0 0 0" size="0.002"/>
+      </body>
+    </body>
+
+    <body name="right_b_1_Link" pos="0.039472 -0.10425 0.0365">
+      <inertial pos="0.025735 0.0050768 0.016162" quat="0.61913 0.342855 0.341493 0.618474" mass="0.017577" diaginertia="1.1992e-05 1.07691e-05 1.40083e-06"/>
+      <joint name="right_b_1_joint" pos="0 0 0" axis="0 1 0" range="-2.2 2.2" actuatorfrcrange="-25 25" damping="0.08" frictionloss="0.02"/>
+      <geom type="mesh" rgba="1 1 1 1" mesh="right_b_1_Link"/>
+      <body name="right_b_2_Link" pos="0.0614 0 0.038553">
+        <inertial pos="-2.9351e-08 -0.013478 -3.7051e-08" quat="0.707108 9.71981e-07 -9.71979e-07 0.707106" mass="0.0051203" diaginertia="1.1585e-06 5.899e-07 5.899e-07"/>
+        <joint name="right_b_2_joint" pos="0 0 0" axis="0 1 0" damping="0.01" frictionloss="0.005"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="right_b_2_Link"/>
+      </body>
+      <body name="right_b_3_Link" pos="0.0614 0 0.038553">
+        <inertial pos="-0.0566 -0.0054321 -0.054353" quat="0.650691 0.276771 0.276769 0.65069" mass="0.021997" diaginertia="4.8391e-05 4.73685e-05 1.24547e-06"/>
+        <joint name="right_b_3_joint" pos="0 0 0" axis="0 1 0" damping="0.03" frictionloss="0.01"/>
+        <geom type="mesh" rgba="1 1 1 1" mesh="right_b_3_Link"/>
+        <site name="right_b3_hub_site" pos="-0.1009 -0.0305 -0.097053" size="0.002"/>
+        <body name="right_c_1__Link" pos="-0.1009 -0.0305 -0.097053">
+          <inertial pos="1.8459e-06 -0.020794 -1.2991e-06" quat="0.670489 0.224545 0.224531 0.67053" mass="0.42768" diaginertia="0.00083241 0.000456933 0.000456897"/>
+          <joint name="right_c_1_joint" pos="0 0 0" axis="0 1 0" damping="0.02" frictionloss="0.01"/>
+          <geom type="mesh" rgba="1 1 1 1" mesh="right_c_1__Link"/>
+        </body>
+      </body>
+    </body>
+    </body>
+  </worldbody>
+
+
+  <!-- Approximate left/right 5-bar closure with point constraints. -->
+  <equality>
+    <connect name="left_5bar_close" body1="left_b_3_Link" body2="left_c_1_Link" anchor="-0.000027 0.13475 -0.022"/>
+    <connect name="right_5bar_close" body1="right_a_3_Link" body2="right_c_1__Link" anchor="0.000044 -0.13475 -0.022"/>
+  </equality>
+
+
+  <actuator>
+    <!-- 控制输入约束（LQR/MPC 推荐）： -->
+    <!-- - ctrllimited/ctrlrange: 控制器输出 u 的硬限幅 -->
+    <!-- - forcelimited/forcerange: 电机实际输出力矩硬限幅 -->
+    <!-- - gear: 统一输入增益（电机力矩 = gear * u） -->
+    <motor name="act_left_a1" joint="left_a_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+    <motor name="act_left_b1" joint="left_b_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+    <motor name="act_right_a1" joint="right_a_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+    <motor name="act_right_b1" joint="right_b_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+    <motor name="act_left_hub" joint="left_c_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+    <motor name="act_right_hub" joint="right_c_1_joint"
+      ctrllimited="true" ctrlrange="-12 12"
+      forcelimited="true" forcerange="-25 25"
+      gear="1"/>
+  </actuator>
+
+
+  <!-- =========================
+       站立初始姿态（Keyframe）
+       qpos 数量需与模型 nq 一致；ctrl 数量需与执行器 nu 一致
+       当前先采用对称零位姿，便于后续 LQR/MPC 作为初始工况
+       ========================= -->
+  <keyframe>
+    <!-- keyframe[0]: 放置初始姿态（带轻微前/后倾），用于“自然落地 settle” -->
+    <!-- qpos = [x y z qw qx qy qz] + 14个关节角 -->
+    <!-- 这里给一个约 15deg 的 pitch（绕 y 轴），你可按实际“前斜/后斜”再调 qy 的正负 -->
+    <key name="place_init"
+      qpos="0 0 0.35 0.9914 0 0.1305 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+      ctrl="0 0 0 0 0 0"/>
+
+    <!-- keyframe[1]: 直立初始姿态（用于需要“空中直立”复位的场景） -->
+    <key name="stand_init"
+      qpos="0 0 0.35 1 0 0 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+      ctrl="0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>
