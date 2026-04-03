@@ -1,4 +1,4 @@
-<mujoco model="twowheeled_robot_sample_closedloop">
+<mujoco model="twowheeled_robot_sample">
   <compiler angle="radian" meshdir="meshes"/>
 
   <option gravity="0 0 -9.81" timestep="0.002"/>
